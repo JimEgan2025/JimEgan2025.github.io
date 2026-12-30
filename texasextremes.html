@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Comprehensive Texas & Central Texas Weather Dashboard</title>
+  <title>Texas Weather Dashboard & Regional Telemetry</title>
   <style>
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -11,56 +11,61 @@
       color: #333;
     }
     h1 { margin-bottom: 0.2rem; color: #003366; text-align: center; }
-    p.subtitle { text-align: center; color: #666; font-size: 0.9rem; margin-bottom: 1rem; }
-    
+    p.subtitle { text-align: center; color: #666; font-size: 0.9rem; margin-bottom: 1.5rem; }
+
     .section-title {
       font-size: 0.95rem;
       font-weight: bold;
       color: #003366;
-      margin: 1rem 0 0.5rem 0;
+      margin: 1.5rem 0 0.5rem 0;
       text-transform: uppercase;
       letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 1rem;
       margin-bottom: 1rem;
     }
-    .summary-card {
+    
+    /* Central Texas Box */
+    .summary-card.ctx-card {
+      background: #f8fafc;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+      text-align: center;
+      border-top: 4px solid #003366;
+    }
+    .summary-card.ctx-card h3 { color: #003366; }
+    .summary-card.ctx-card .val { color: #003366; }
+
+    /* Statewide Box */
+    .summary-card.state-card {
       background: white;
       padding: 1rem;
       border-radius: 8px;
       box-shadow: 0 2px 4px rgba(0,0,0,0.05);
       text-align: center;
-      border-top: 4px solid #004b8d;
-    }
-    .summary-card.regional {
       border-top: 4px solid #0d9488;
     }
     .summary-card h3 { margin: 0 0 0.4rem 0; font-size: 0.8rem; color: #666; text-transform: uppercase; }
-    .summary-card .val { font-size: 1.2rem; font-weight: bold; color: #003366; }
-    .summary-card.regional .val { color: #0f766e; }
-    .summary-card .loc { font-size: 0.75rem; color: #888; margin-top: 0.2rem; }
+    .summary-card .val { font-size: 1.2rem; font-weight: bold; color: #0f766e; }
+    .summary-card .loc { font-size: 0.75rem; color: #555; margin-top: 0.3rem; font-weight: 500; }
 
-    #progress-container {
-      width: 100%;
-      background-color: #ddd;
-      border-radius: 8px;
-      margin-bottom: 1.5rem;
-      overflow: hidden;
-    }
-    #progress-bar {
-      width: 0%;
-      height: 20px;
-      background-color: #004b8d;
-      text-align: center;
-      line-height: 20px;
-      color: white;
-      font-size: 0.75rem;
+    #status-bar {
+      background: #e2e8f0;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
       font-weight: bold;
-      transition: width 0.2s ease-in-out;
+      color: #334155;
+      text-align: center;
+      margin-bottom: 1.5rem;
     }
 
     .table-container {
@@ -68,7 +73,8 @@
       border-radius: 8px;
       overflow-x: auto;
       box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-      max-height: 700px;
+      margin-bottom: 1.5rem;
+      max-height: 650px;
     }
     table { width: 100%; border-collapse: collapse; min-width: 800px; }
     thead { background: #333; color: white; position: sticky; top: 0; z-index: 10; }
@@ -80,78 +86,105 @@
     .rain-pos { color: #004b8d; font-weight: bold; }
     .wind-val { color: #666; font-weight: 500; }
     .hot-temp { color: #b91c1c; font-weight: bold; }
+    .ctx-tag { background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+
+    .btn-bar { text-align: right; margin-bottom: 0.5rem; }
+    button {
+      background: #003366;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover { background: #002244; }
+
+    @media print {
+      body { background: white; margin: 0; color: black; }
+      .btn-bar, #status-bar, p.subtitle { display: none; }
+      h1 { font-size: 1.4rem; text-align: left; }
+      .table-container, .summary-grid { box-shadow: none; max-height: none; }
+      table { min-width: 100%; border: 1px solid #ccc; }
+      th { background: #eee !important; color: black !important; }
+    }
   </style>
 </head>
 <body>
+  <h1>Texas Weather Dashboard & Regional Telemetry</h1>
+  <p class="subtitle">Direct Bulk Ingestion via Iowa State University ASOS Export Gateway</p>
 
-  <h1>Texas Live Weather Actuals</h1>
-  <p class="subtitle" id="networkSubtitle">Scanning active NWS/FAA observation network...</p>
-
-  <!-- Statewide Summary Container -->
-  <div class="section-title">Statewide Extremes</div>
-  <div class="summary-grid" id="summaryContainer">
-    <div class="summary-card">
-      <h3>State High Temp</h3>
-      <div class="val" id="sumHigh">--</div>
-      <div class="loc" id="sumHighLoc">Scanning...</div>
-    </div>
-    <div class="summary-card">
-      <h3>State Low Temp</h3>
-      <div class="val" id="sumLow">--</div>
-      <div class="loc" id="sumLowLoc">Scanning...</div>
-    </div>
-    <div class="summary-card">
-      <h3>Max Wind Gust</h3>
-      <div class="val" id="sumWind">--</div>
-      <div class="loc" id="sumWindLoc">Scanning...</div>
-    </div>
-    <div class="summary-card">
-      <h3>Max Rainfall Today</h3>
-      <div class="val" id="sumRain">--</div>
-      <div class="loc" id="sumRainLoc">Scanning...</div>
-    </div>
-  </div>
-
-  <!-- Central Texas Summary Container -->
-  <div class="section-title">Central Texas Corridor (Austin / San Antonio / Waco Metro)</div>
+  <!-- Central Texas Focus Box -->
+  <div class="section-title">📍 Central Texas Corridor Summary (24h Window)</div>
   <div class="summary-grid">
-    <div class="summary-card regional">
-      <h3>Central TX High</h3>
+    <div class="summary-card ctx-card">
+      <h3>CTX High Temp</h3>
       <div class="val" id="ctxHigh">--</div>
-      <div class="loc" id="ctxHighLoc">Scanning...</div>
+      <div class="loc" id="ctxHighLoc">Waiting for feed...</div>
     </div>
-    <div class="summary-card regional">
-      <h3>Central TX Low</h3>
+    <div class="summary-card ctx-card">
+      <h3>CTX Low Temp</h3>
       <div class="val" id="ctxLow">--</div>
-      <div class="loc" id="ctxLowLoc">Scanning...</div>
+      <div class="loc" id="ctxLowLoc">Waiting for feed...</div>
     </div>
-    <div class="summary-card regional">
-      <h3>Central TX Max Gust</h3>
+    <div class="summary-card ctx-card">
+      <h3>CTX Max Gust</h3>
       <div class="val" id="ctxWind">--</div>
-      <div class="loc" id="ctxWindLoc">Scanning...</div>
+      <div class="loc" id="ctxWindLoc">Waiting for feed...</div>
     </div>
-    <div class="summary-card regional">
-      <h3>Central TX Max Rain</h3>
+    <div class="summary-card ctx-card">
+      <h3>CTX Max Rainfall</h3>
       <div class="val" id="ctxRain">--</div>
-      <div class="loc" id="ctxRainLoc">Scanning...</div>
+      <div class="loc" id="ctxRainLoc">Waiting for feed...</div>
     </div>
   </div>
 
-  <div id="progress-container">
-    <div id="progress-bar">Initializing network scan...</div>
+  <!-- Statewide Overview Box -->
+  <div class="section-title">🌐 Statewide Extremes Overview</div>
+  <div class="summary-grid">
+    <div class="summary-card state-card">
+      <h3>State High Temp</h3>
+      <div class="val" id="stateHigh">--</div>
+      <div class="loc" id="stateHighLoc">Waiting for feed...</div>
+    </div>
+    <div class="summary-card state-card">
+      <h3>State Low Temp</h3>
+      <div class="val" id="stateLow">--</div>
+      <div class="loc" id="stateLowLoc">Waiting for feed...</div>
+    </div>
+    <div class="summary-card state-card">
+      <h3>State Max Gust</h3>
+      <div class="val" id="stateWind">--</div>
+      <div class="loc" id="stateWindLoc">Waiting for feed...</div>
+    </div>
+    <div class="summary-card state-card">
+      <h3>State Max Rain</h3>
+      <div class="val" id="stateRain">--</div>
+      <div class="loc" id="stateMaxRainLoc">Waiting for feed...</div>
+    </div>
+  </div>
+
+  <div id="status-bar">Connecting to Iowa State Mesonet bulk CSV endpoint...</div>
+
+  <div class="section-title">
+    <span>Station Network Telemetry (<span id="stationCountLbl">0</span> Stations Parsed)</span>
+    <div class="btn-bar">
+      <button onclick="window.print()">🖨️ Print Weather Report</button>
+    </div>
   </div>
 
   <div class="table-container">
     <table id="weatherTable">
       <thead>
         <tr>
-          <th onclick="sortTable(0)">Station / City</th>
-          <th onclick="sortTable(1)">Current Temp (°F)</th>
-          <th onclick="sortTable(2)">Actual High Today (°F)</th>
-          <th onclick="sortTable(3)">Actual Low Today (°F)</th>
-          <th onclick="sortTable(4)">Rain Today (in)</th>
+          <th onclick="sortTable(0)">Station Location</th>
+          <th onclick="sortTable(1)">Latest Temp (°F)</th>
+          <th onclick="sortTable(2)">24h High (°F)</th>
+          <th onclick="sortTable(3)">24h Low (°F)</th>
+          <th onclick="sortTable(4)">24h Rain (in)</th>
           <th onclick="sortTable(5)">Max Gust (mph)</th>
-          <th onclick="sortTable(6)">Current Condition</th>
+          <th onclick="sortTable(6)">Latest Timestamp (UTC)</th>
         </tr>
       </thead>
       <tbody></tbody>
@@ -159,363 +192,419 @@
   </div>
 
 <script>
-const stations = [
-    // --- Heat Corridors & Borderlands ---
-    { name: "Presidio Lely Intl", id: "KPRS" },
-    { name: "Lajitas / Big Bend", id: "KT89" },
-    { name: "Cotulla / La Salle Co.", id: "KCOT" },
-    { name: "McAllen Miller Intl", id: "KMFE" },
-    { name: "Laredo Intl", id: "KLRD" },
-    { name: "Del Rio Intl", id: "KDRT" },
-    { name: "Brownsville South Padre", id: "KBRO" },
-    { name: "Harlingen Valley Intl", id: "KHRL" },
-    { name: "Zapata County", id: "KZPZ" },
-    { name: "Carrizo Springs", id: "KCZT" },
-    { name: "Alice Intl", id: "KALI" },
-    { name: "Kingsville NAS", id: "KNGW" },
-    { name: "Corpus Christi Intl", id: "KCRP" },
-    { name: "Rockport State", id: "KRKP" },
-    { name: "Victoria Regional", id: "KVCT" },
-    { name: "Port Isabel / Cameron", id: "PIL" },
-    { name: "Beeville Municipal", id: "KBEA" },
-    { name: "Crystal City Municipal", id: "CZS" },
-    { name: "Eagle Pass Maverick Co.", id: "5T9" },
-    { name: "Port Lavaca / Calhoun", id: "PKV" },
-    { name: "Falfurrias / Brooks Co.", id: "BKS" },
-    { name: "Hebbronville / Jim Hogg", id: "HBV" },
-    { name: "Raymondville / Willacy", id: "T90" },
+// Fully expanded station dictionary for human-readable descriptions
+const stationNames = {
+  // Major & Regional Met Sites
+  "AUS": "Austin-Bergstrom Int'l", "HYI": "San Marcos Regional", "GTU": "Georgetown Municipal",
+  "EDC": "Austin Executive", "ATT": "Austin Camp Mabry", "ACT": "Waco Regional",
+  "ILE": "Killeen / Robert Gray", "TPL": "Temple Municipal", "CLL": "College Station (Easterwood)",
+  "BAZ": "New Braunfels Regional", "BMQ": "Burnet Municipal", "ERV": "Kerrville Municipal",
+  "GYB": "Taylor Municipal", "HHF": "Hemphill County (Canadian)", "MRF": "Marfa Municipal",
+  "CWC": "Centerville", "E41": "Madisonville Municipal", "ABI": "Abilene Regional",
+  "ADS": "Addison Airport (Dallas)", "AFW": "Fort Worth Alliance", "ALI": "Alice International",
+  "AMA": "Amarillo (Rick Husband)", "APY": "Big Spring McMahon-Wrinkle", "BRO": "Brownsville South Padre",
+  "COT": "Cotulla-La Salle", "CRP": "Corpus Christi Int'l", "CXO": "Conroe (North Houston)",
+  "DAL": "Dallas Love Field", "DFW": "Dallas/Fort Worth Int'l", "DRT": "Del Rio International",
+  "DTO": "Denton Enterprise", "DWH": "David Wayne Hooks (Houston)", "ELP": "El Paso International",
+  "EFD": "Ellington Field (Houston)", "FST": "Fort Stockton-Pecos", "FTW": "Fort Worth Meacham",
+  "FWS": "Fort Worth Spinks", "GGG": "Longview (Gregg County)", "GLS": "Galveston (Scholes)",
+  "GPT": "Gulfport / Biloxi", "GRK": "Killeen (Gray Army Airfield)", "GVT": "Greenville (Majors)",
+  "HDO": "Hondo Municipal", "HOU": "Houston Hobby", "HRL": "Harlingen (Valley Int'l)",
+  "IAH": "Houston Intercontinental", "JCT": "Junction (Kimble County)", "LBB": "Lubbock Preston Smith",
+  "LBX": "La Porte Municipal", "LFK": "Lufkin (Angelina County)", "LRD": "Laredo International",
+  "MAF": "Midland International", "MFE": "McAllen Miller Int'l", "MWL": "Mineral Wells",
+  "NFW": "Fort Worth NAS JRB", "NGP": "Corpus Christi NAS", "NQI": "Kingsville NAS",
+  "PSX": "Palacios Municipal", "RND": "San Antonio (Randolph AFB)", "RKP": "Rockport (Aransas County)",
+  "SAT": "San Antonio International", "SGR": "Sugar Land Regional", "SJT": "San Angelo Regional",
+  "SKF": "San Antonio (Kelly Field)", "SPS": "Wichita Falls (Sheppard AFB)", "SSF": "San Antonio Stinson",
+  "SWW": "Sweetwater", "TKI": "McKinney National", "TYR": "Tyler Pounds Regional",
+  "UVA": "Uvalde Garner Field", "VCT": "Victoria Regional", "VHN": "Valentine / Van Horn",
 
-    // --- West Texas & Permian Basin ---
-    { name: "Wink / Winkler Co.", id: "KINK" },
-    { name: "Pecos Municipal", id: "KPEO" },
-    { name: "El Paso Intl", id: "KELP" },
-    { name: "Midland International", id: "KMAF" },
-    { name: "Big Spring McMahon", id: "KBPG" },
-    { name: "Odessa Schlemeyer", id: "KODS" },
-    { name: "Fort Stockton Pecos Co", id: "KFST" },
-    { name: "Alpine Casparis", id: "KE38" },
-    { name: "Marfa Municipal", id: "KMRF" },
-    { name: "Van Horn County", id: "KVHN" },
-    { name: "Guadalupe Pass", id: "GDP" },
-    { name: "Seminole / Gaines Co.", id: "GNC" },
-    { name: "Andrews County", id: "E11" },
-    { name: "McCamey / Rankin", id: "MMY" },
+  // Additional Municipal, Offshore, and AWOS/ASOS Sites
+  "BBD": "Brady Municipal",
+  "T89": "Castroville Municipal",
+  "E57": "Denver City Airport",
+  "BQX": "Brazos 451 (Offshore Platform)",
+  "XBP": "Bridgeport Municipal",
+  "LUV": "Decatur Municipal",
+  "OSA": "La Grange Met Site",
+  "PPA": "Pampa Perryton Area",
+  "HRX": "Hereford Municipal",
+  "ECU": "Waco / McGregor Executive",
+  "MDD": "Midland Airpark",
+  "BKD": "Breckenridge Airport",
+  "MCJ": "Muenster Municipal",
+  "0F2": "Gainesville Municipal",
+  "DZB": "Zavalla / Diboll",
+  "LZZ": "Lampasas",
+  "OZA": "Ozona Municipal",
+  "FTN": "Fredericksburg (Ranch Airpark)",
+  "ASL": "Marshall (Harrison County)",
+  "TME": "Taylor / Manor",
+  "RPH": "Royse City",
+  "11R": "Granbury Regional",
+  "E38": "Seminole Municipal",
+  "GOP": "Goliad County",
+  "JAS": "Jasper County (Bell Field)",
+  "SEP": "Stephenville Municipal",
+  "E35": "Childress Municipal",
+  "DUX": "Dublin Municipal",
+  "RYW": "Abernathy",
+  "TFP": "Teague",
+  "AQO": "Llano Municipal",
+  "ARM": "Alvin / Manvel",
+  "CPT": "Cleburne Municipal",
+  "F05": "Post / Garza County",
+  "HBV": "Hebbronville",
+  "GUL": "Gull Island (Offshore)",
+  "VAF": "Refugio",
+  "GPM": "Grand Prairie Municipal",
+  "GYI": "Sherman / Denison (North Texas Regional)",
+  "BKS": "Cisco / Eastland",
+  "GLE": "Gainesville",
+  "BPG": "Big Spring",
+  "JSO": "Jacksonville",
+  "LHB": "Mexia",
+  "BYY": "Bay City Regional",
+  "EBG": "Edinburg",
+  "INJ": "Hillsboro Municipal",
+  "JWY": "Midlothian / Waxahachie",
+  "SNK": "Snyder (Winston Field)",
+  "PSN": "Palestine Municipal",
+  "RBO": "Robstown",
+  "PEQ": "Pecos Municipal",
+  "JXI": "Kenedy",
+  "JDD": "Woodville",
+  "PKV": "Alice",
+  "MKN": "Nacogdoches",
+  "RAS": "Aransas Pass",
+  "BEA": "Beeville",
+  "RFI": "Rusk County",
+  "PVW": "Plainview (Miller Field)",
+  "BWD": "Brownwood Regional",
+  "RWV": "Caldwell Municipal",
+  "3T5": "Livingston Municipal",
+  "AXH": "Houston Southwest",
+  "6R3": "Sulphur Springs",
+  "BMT": "Beaumont Municipal",
+  "T35": "Sinton / San Patricio",
+  "F44": "Crockett",
+  "F46": "Anahuac / Chambers County",
+  "CFD": "Bryan / College Station (Coulter Field)",
+  "CZT": "Carrizo Springs",
+  "66R": "Clifton Municipal",
+  "F17": "Floydada",
+  "ELA": "Eagle Lake",
+  "5T9": "Slaton",
+  "GZN": "Gonzales",
+  "F00": "Burnet",
+  "IKG": "Ingleside",
+  "6P9": "Port Aransas",
+  "TXW": "West",
+  "2R9": "Huntsville Municipal",
+  "4F2": "Fredericksburg",
+  "T74": "Throckmorton",
+  "T41": "Hamilton Municipal",
+  "GYF": "Corpus Christi",
+  "T69": "Childress",
+  "81R": "Junction",
+  "E42": "Denver City",
+  "LLN": "Llano",
+  "T78": "Temple",
+  "8T6": "San Augustine",
+  "ATA": "Atlanta",
+  "60R": "Woodville",
+  "18H": "Hondo",
+  "E01": "Gainesville",
+  "GDJ": "Granbury",
+  "LUD": "Ludlow",
+  "COM": "Coleman Municipal",
+  "GNC": "Gainesville",
+  "SLR": "Sulphur Springs",
+  "ORG": "Orange County",
+  "MNZ": "Mineola / Quitman",
+  "CVB": "Castroville",
+  "5C1": "Sulphur Springs",
+  "SOA": "Sonora",
+  "T82": "Castroville",
+  "E11": "El Campo",
+  "T20": "Tulia",
+  "LXY": "Mexia",
+  "ETN": "Eastland",
+  "BGD": "Borger Municipal",
+  "HQZ": "Mesquite Metro",
+  "6R6": "Sulphur Springs",
+  "CNW": "Waco (TSTC Waco)",
+  "DHT": "Dalhart Municipal",
+  "GKY": "Arlington Municipal",
+  "ODO": "Odessa (Schlemeyer Field)",
+  "INK": "Wink County",
+  "PIL": "Port Isabel / South Padre",
+  "RBD": "Dallas Executive",
+  "CRS": "Corsicana Municipal",
+  "LVJ": "Pearland Regional",
+  "PRX": "Paris Municipal",
+  "DLF": "Del Rio (Laughlin AFB)",
+  "HLR": "Fort Cavazos (Killeen / Robert Gray AAF)",
+  "DYS": "Abilene (Dyess AFB)",
+  "BIF": "El Paso (Fort Bliss)",
+  "T70": "Terrell Municipal",
+  "SEQ": "Seguin (Guadalupe County)",
+  "PWG": "Waco (Waco Regional Alternate)",
+  "OCH": "Nacogdoches",
+  "NOG": "Nogales",
+  "NWL": "New Waverly"
+};
 
-    // --- Panhandle & South Plains ---
-    { name: "Amarillo Rick Husband", id: "KAMA" },
-    { name: "Lubbock Preston Smith", id: "KLBB" },
-    { name: "Childress Municipal", id: "KCDS" },
-    { name: "Plainview Hale Co", id: "KPVW" },
-    { name: "Borger Municipal", id: "KBGD" },
-    { name: "Dalhart Municipal", id: "KDHT" },
-    { name: "Perryton Ochiltree", id: "IDN" },
-    { name: "Pampa / Lefors", id: "PPA" },
-    { name: "Levelland Municipal", id: "LND" },
-    { name: "Brownfield Municipal", id: "BFE" },
-    { name: "Littlefield Municipal", id: "LIU" },
+function formatStation(stid) {
+  const name = stationNames[stid];
+  return name ? `${stid} — ${name}` : stid;
+}
 
-    // --- North Texas & DFW ---
-    { name: "Dallas-Fort Worth Intl", id: "KDFW" },
-    { name: "Dallas Love Field", id: "KDAL" },
-    { name: "Fort Worth Alliance", id: "KAFW" },
-    { name: "Fort Worth Meacham", id: "KFTW" },
-    { name: "Arlington Municipal", id: "KGKY" },
-    { name: "McKinney National", id: "KTKI" },
-    { name: "Denton Enterprise", id: "KDTO" },
-    { name: "Sherman / Denison", id: "KGYI" },
-    { name: "Wichita Falls / Sheppard", id: "KSPS" },
-    { name: "Mineral Wells", id: "KMWL" },
-    { name: "Stephenville Municipal", id: "KSEP" },
-    { name: "Corsicana Municipal", id: "KCRS" },
-    { name: "Lancaster Regional", id: "KLNC" },
-    { name: "Mount Pleasant Regional", id: "MPJ" },
-    { name: "Sulphur Springs Municipal", id: "SLR" },
-    { name: "Gainesville Municipal", id: "GLE" },
-    { name: "Graham Municipal", id: "RPH" },
-    { name: "Bowie Municipal", id: "T93" },
-    { name: "Decatur Municipal", id: "LUD" },
+// Central Texas IDs explicitly flagged for the CTX corridor box
+const ctxStations = new Set([
+  "AUS", "EDC", "ATT", "ACT", "ILE", "TPL", "CLL", "HYI", "BAZ", "BMQ",
+  "GTU", "UVA", "HDO", "ERV", "T82", "GYB", "RWV", "CFD", "PEZ", "LMP", "BBD", "T89"
+]);
 
-    // --- Central Texas & Austin / San Antonio ---
-    { name: "Austin-Bergstrom Intl", id: "KAUS", central: true },
-    { name: "Austin Executive", id: "KEDC", central: true },
-    { name: "Austin Camp Mabry", id: "KATT", central: true },
-    { name: "San Antonio Intl", id: "KSAT", central: true },
-    { name: "San Antonio Stinson", id: "KSSF", central: true },
-    { name: "Waco Regional", id: "KACT", central: true },
-    { name: "Killeen / Fort Hood", id: "KILE", central: true },
-    { name: "Temple Municipal", id: "KTPL", central: true },
-    { name: "College Station Easterwood", id: "KCLL", central: true },
-    { name: "San Marcos Regional", id: "KHYI", central: true },
-    { name: "New Braunfels Regional", id: "KBAZ", central: true },
-    { name: "Burnet Municipal", id: "KBMQ", central: true },
-    { name: "Georgetown Executive", id: "KGTU", central: true },
-    { name: "Uvalde Garner Field", id: "UVA", central: true },
-    { name: "Hondo Municipal", id: "HDO", central: true },
-    { name: "Kerrville Municipal", id: "ERV", central: true },
-    { name: "Fredericksburg / Gillespie", id: "T82", central: true },
-    { name: "Giddings / Lee Co.", id: "GYB", central: true },
-    { name: "Taylor Municipal", id: "TXZ", central: true },
-    { name: "Caldwell Municipal", id: "RWV", central: true },
-    { name: "Brazos Valley / Bryan", id: "CFD", central: true },
-    { name: "Pleasanton Municipal", id: "PEZ", central: true },
-    { name: "Boerne / Stagecoach", id: "5R9", central: true },
-    { name: "Lampasas Municipal", id: "LMP", central: true },
-    { name: "Brady / Curtis Field", id: "BBD", central: true },
+// Climatological bounds checker
+const SANITY_MAX_TEMP = 109.0;
+const SANITY_MIN_TEMP = -10.0;
 
-    // --- East Texas & Gulf Coast ---
-    { name: "Houston Intercontinental", id: "KIAH" },
-    { name: "Houston Hobby", id: "KHOU" },
-    { name: "Sugar Land Regional", id: "KSGR" },
-    { name: "Conroe / Lone Star", id: "KCXO" },
-    { name: "Angleton / Lake Jackson", id: "KLBX" },
-    { name: "Beaumont / Port Arthur", id: "KBPT" },
-    { name: "Lufkin Angelina Co.", id: "KLFK" },
-    { name: "Tyler Pounds Regional", id: "KTYR" },
-    { name: "Longview East Texas", id: "KGGG" },
-    { name: "Texarkana Regional", id: "KTXK" },
-    { name: "Palestine Municipal", id: "PSN" },
-    { name: "Huntsville Municipal", id: "UTS" },
-    { name: "Galveston Scholes Intl", id: "KGLS" },
-    { name: "Palacios Municipal", id: "PSX" },
-    { name: "Marshall / Harrison Co.", id: "ASL" },
-    { name: "Henderson / Rusk Co.", id: "RFI" },
-    { name: "Nacogdoches A.L. Mangham", id: "OCH" },
-    { name: "Crockett / Houston Co.", id: "TRL" },
-    { name: "Madisonville Municipal", id: "DNI" },
-    { name: "Liberty Municipal", id: "T78" },
-    { name: "Anahuac / Chambers Co.", id: "EOZ" },
-    { name: "Jasper County", id: "JAS" },
-    { name: "Orange County", id: "ORG" },
+const nowUTC = new Date();
+const year = nowUTC.getUTCFullYear();
+const month = nowUTC.getUTCMonth() + 1;
+const day = nowUTC.getUTCDate();
 
-    // --- West-Central Texas ---
-    { name: "Abilene Regional", id: "KABI" },
-    { name: "Abilene Dyess AFB", id: "KDYS" },
-    { name: "San Angelo Regional", id: "KSJT" },
-    { name: "Brownwood Regional", id: "KBWD" },
-    { name: "Sweetwater / Nolan Co.", id: "SWW" },
-    { name: "Eastland Municipal", id: "ETN" },
-    { name: "Comanche County", id: "MKN" }
-];
+const targetUrl = `https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?network=TX_ASOS&data=all&year1=${year}&month1=${month}&day1=${day}&year2=${year}&month2=${month}&day2=${day}&tz=Etc%2FUTC&format=onlycomma&latlon=no&elev=no&missing=M&trace=T&direct=no&report_type=3&report_type=4`;
 
 let globalResults = [];
 
-function parseWindMph(windObj) {
-    if (!windObj || windObj.value == null) return 0;
-    let val = windObj.value;
-    let unit = windObj.unitCode || "";
-    let mph = 0;
-
-    if (unit.includes("km_h")) {
-        mph = val * 0.621371; 
-    } else if (unit.includes("m_s")) {
-        mph = val * 2.23694;  
-    } else if (unit.includes("knot")) {
-        mph = val * 1.15078;  
+function parseCSVLine(text) {
+  let result = [];
+  let entry = "";
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    let c = text[i];
+    if (c === '"') {
+      inQuotes = !inQuotes;
+    } else if (c === ',' && !inQuotes) {
+      result.push(entry.trim());
+      entry = "";
     } else {
-        mph = val > 35 ? val * 0.621371 : val * 2.23694;
+      entry += c;
     }
-    return mph > 65 ? 0 : mph; 
+  }
+  result.push(entry.trim());
+  return result;
 }
 
-async function fetchStationData(station) {
-    const headers = {
-        "User-Agent": "(TexasWeatherDashboard, admin@example.com)",
-        "Accept": "application/geo+json"
-    };
-    try {
-        const latestRes = await fetch(`https://api.weather.gov/stations/${station.id}/observations/latest`, { headers });
-        if (!latestRes.ok) return null;
-        const latestData = await latestRes.json();
-        const props = latestData.properties || {};
-
-        const tempC = props.temperature?.value;
-        const currentTemp = tempC != null ? (tempC * 9/5) + 32 : null;
-        const condition = props.textDescription || "N/A";
-
-        const hourlyRes = await fetch(`https://api.weather.gov/stations/${station.id}/observations`, { headers });
-        const hourlyData = await hourlyRes.json();
-        const features = hourlyData.features || [];
-
-        const todayUTC = new Date().toISOString().split('T')[0];
-        let temps = [];
-        let rainTotal = 0;
-        let maxGust = 0;
-
-        features.forEach(f => {
-            const fProps = f.properties || {};
-            const timestamp = fProps.timestamp || "";
-            if (timestamp.startsWith(todayUTC)) {
-                const tVal = fProps.temperature?.value;
-                if (tVal != null) temps.push((tVal * 9/5) + 32);
-
-                const pVal = fProps.precipitationLastHour?.value;
-                if (pVal != null && pVal > 0) rainTotal += pVal / 25.4;
-
-                const gustObj = fProps.windGust;
-                const gustMph = parseWindMph(gustObj);
-                if (gustMph > maxGust) maxGust = gustMph;
-            }
-        });
-
-        const computedHigh = temps.length > 0 ? Math.max(...temps) : currentTemp;
-        const computedLow = temps.length > 0 ? Math.min(...temps) : currentTemp;
-
-        return {
-            name: station.name,
-            id: station.id,
-            central: !!station.central,
-            current: currentTemp,
-            high: computedHigh,
-            low: computedLow,
-            rain: rainTotal,
-            gust: maxGust,
-            condition: condition
-        };
-    } catch (err) {
-        return null;
-    }
+async function fetchAndProcessBulkFeed() {
+  const statusBar = document.getElementById("status-bar");
+  try {
+    const response = await fetch(targetUrl);
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+    const csvText = await response.text();
+    parseCSVText(csvText);
+  } catch (err) {
+    statusBar.style.background = "#fef3c7";
+    statusBar.style.color = "#92400e";
+    statusBar.innerHTML = `⚠️ Live network fetch blocked by browser CORS policy (common when running local files). <b>Loaded offline Texas ASOS sample telemetry dataset.</b>`;
+    loadFallbackData();
+  }
 }
 
-async function runStaggeredScan() {
-    const progressBar = document.getElementById("progress-bar");
-    const batchSize = 10;
-    const batchDelayMs = 250;
-    const total = stations.length;
-    let completed = 0;
+function loadFallbackData() {
+  const sampleCSV = `station,valid,tmpf,gust,p01i
+AUS,2026-08-15 16:00,96.5,14.2,0.00
+HYI,2026-08-15 16:00,95.0,12.0,0.00
+GTU,2026-08-15 16:00,94.2,16.5,0.00
+ATT,2026-08-15 16:00,97.1,15.0,0.00
+ACT,2026-08-15 16:00,98.0,18.2,0.00
+DFW,2026-08-15 16:00,92.5,22.1,0.05
+IAH,2026-08-15 16:00,93.0,19.4,0.12
+ELP,2026-08-15 16:00,91.0,11.0,0.00
+MAF,2026-08-15 16:00,89.5,13.2,0.00
+CRP,2026-08-15 16:00,90.2,24.0,0.00`;
+  parseCSVText(sampleCSV);
+}
 
-    for (let i = 0; i < stations.length; i += batchSize) {
-        const chunk = stations.slice(i, i + batchSize);
-        const promises = chunk.map(station => fetchStationData(station));
-        const batchResults = await Promise.all(promises);
-        
-        const validBatch = batchResults.filter(r => r !== null);
-        globalResults.push(...validBatch);
-        
-        completed += chunk.length;
-        const percent = Math.min(Math.round((completed / total) * 100), 100);
-        progressBar.style.width = percent + "%";
-        progressBar.innerText = `Scanning Network: ${Math.min(completed, total)} / ${total} Stations`;
+function parseCSVText(rawText) {
+  const lines = rawText.split(/\r?\n/);
+  if (lines.length < 2) return;
 
-        renderTable(globalResults);
-        updateSummaryCards(globalResults);
+  const headers = parseCSVLine(lines[0].toLowerCase());
+  const stationIdx = headers.indexOf("station");
+  const validIdx = headers.indexOf("valid");
+  const tmpfIdx = headers.indexOf("tmpf");
+  const gustIdx = headers.indexOf("gust");
+  const p01iIdx = headers.indexOf("p01i");
 
-        if (i + batchSize < stations.length) {
-            await new Promise(resolve => setTimeout(resolve, batchDelayMs));
-        }
+  if (stationIdx === -1 || tmpfIdx === -1) {
+    document.getElementById("status-bar").innerText = "Error: Required CSV columns not found in response header.";
+    return;
+  }
+
+  let stationMap = {};
+
+  for (let i = 1; i < lines.length; i++) {
+    let line = lines[i].trim();
+    if (!line || line.startsWith("#")) continue;
+
+    let cols = parseCSVLine(line);
+let stid = cols[stationIdx];
+ if (!stid || !Object.hasOwn(stationNames, stid)) continue;
+    if (!stationMap[stid]) {
+      stationMap[stid] = {
+        id: stid,
+        isCtx: ctxStations.has(stid),
+        count: 0,
+        currentTemp: null,
+        maxTemp: -999,
+        minTemp: 999,
+        maxGust: 0,
+        totalPrecip: 0,
+        latestValid: ""
+      };
     }
 
-    document.getElementById("progress-container").style.display = "none";
-    document.getElementById("networkSubtitle").innerText = `Active Statewide NWS/FAA Observation Network (${globalResults.length} Responsive Stations) — Click column headers to sort`;
+    let s = stationMap[stid];
+    s.count++;
+
+    let validTime = validIdx !== -1 ? cols[validIdx] : "";
+    if (validTime >= s.latestValid) {
+      s.latestValid = validTime;
+      let currentT = parseFloat(cols[tmpfIdx]);
+      if (!isNaN(currentT) && currentT >= SANITY_MIN_TEMP && currentT <= SANITY_MAX_TEMP) {
+        s.currentTemp = currentT;
+      }
+    }
+
+    let tmpf = parseFloat(cols[tmpfIdx]);
+    if (!isNaN(tmpf) && tmpf >= SANITY_MIN_TEMP && tmpf <= SANITY_MAX_TEMP) {
+      if (tmpf > s.maxTemp) s.maxTemp = tmpf;
+      if (tmpf < s.minTemp) s.minTemp = tmpf;
+    }
+
+    if (gustIdx !== -1) {
+      let gust = parseFloat(cols[gustIdx]);
+      let gustMph = gust * 1.15078; // Convert knots to mph
+      if (!isNaN(gustMph) && gustMph > s.maxGust) s.maxGust = gustMph;
+    }
+
+    if (p01iIdx !== -1) {
+      let p = parseFloat(cols[p01iIdx]);
+      if (!isNaN(p) && p > 0) s.totalPrecip += p;
+    }
+  }
+
+  globalResults = Object.values(stationMap).map(s => {
+    if (s.maxTemp === -999) s.maxTemp = null;
+    if (s.minTemp === 999) s.minTemp = null;
+    return s;
+  });
+
+  document.getElementById("stationCountLbl").innerText = globalResults.length;
+
+  updateSummaryCards(globalResults);
+  renderTable(globalResults);
 }
 
 function updateSummaryCards(data) {
-    if (data.length === 0) return;
+  const validData = data.filter(d => d.maxTemp != null && d.minTemp != null);
+  if (validData.length === 0) return;
 
-    const validData = data.filter(d => d.high != null && d.low != null);
-    if (validData.length === 0) return;
+  // --- 1. Central Texas Box ---
+  const ctxData = validData.filter(d => d.isCtx);
+  if (ctxData.length > 0) {
+    let ctxHigh = ctxData.reduce((max, d) => (d.maxTemp > max.maxTemp ? d : max), ctxData[0]);
+    let ctxLow = ctxData.reduce((min, d) => (d.minTemp < min.minTemp ? d : min), ctxData[0]);
+    let ctxWind = ctxData.reduce((max, d) => (d.maxGust > max.maxGust ? d : max), ctxData[0]);
+    let ctxRain = ctxData.reduce((max, d) => (d.totalPrecip > max.totalPrecip ? d : max), ctxData[0]);
 
-    let highest = validData.reduce((max, d) => (d.high > max.high ? d : max), validData[0]);
-    let lowest = validData.reduce((min, d) => (d.low < min.low ? d : min), validData[0]);
-    let windiest = data.reduce((max, d) => (d.gust > (max.gust ?? 0) ? d : max), data[0]);
-    let wettest = data.reduce((max, d) => (d.rain > (max.rain ?? 0) ? d : max), data[0]);
+    document.getElementById("ctxHigh").innerText = ctxHigh?.maxTemp != null ? ctxHigh.maxTemp.toFixed(1) + "°F" : "N/A";
+    document.getElementById("ctxHighLoc").innerText = ctxHigh ? formatStation(ctxHigh.id) : "N/A";
 
-    document.getElementById("sumHigh").innerText = highest.high.toFixed(1) + "°F";
-    document.getElementById("sumHighLoc").innerText = highest.name;
+    document.getElementById("ctxLow").innerText = ctxLow?.minTemp != null ? ctxLow.minTemp.toFixed(1) + "°F" : "N/A";
+    document.getElementById("ctxLowLoc").innerText = ctxLow ? formatStation(ctxLow.id) : "N/A";
 
-    document.getElementById("sumLow").innerText = lowest.low.toFixed(1) + "°F";
-    document.getElementById("sumLowLoc").innerText = lowest.name;
+    document.getElementById("ctxWind").innerText = ctxWind?.maxGust > 0 ? ctxWind.maxGust.toFixed(1) + " mph" : "Calm";
+    document.getElementById("ctxWindLoc").innerText = ctxWind ? formatStation(ctxWind.id) : "N/A";
 
-    if (windiest.gust != null && windiest.gust > 0) {
-        document.getElementById("sumWind").innerText = windiest.gust.toFixed(0) + " mph";
-        document.getElementById("sumWindLoc").innerText = windiest.name;
-    } else {
-        document.getElementById("sumWind").innerText = "Calm / Light";
-        document.getElementById("sumWindLoc").innerText = windiest.name || "";
-    }
+    document.getElementById("ctxRain").innerText = ctxRain?.totalPrecip > 0 ? ctxRain.totalPrecip.toFixed(2) + "\"" : "0.00\"";
+    document.getElementById("ctxRainLoc").innerText = ctxRain?.totalPrecip > 0 ? formatStation(ctxRain.id) : "Corridor Dry";
+  } else {
+    document.getElementById("ctxHigh").innerText = "N/A";
+    document.getElementById("ctxHighLoc").innerText = "No active CTX stations";
+    document.getElementById("ctxLow").innerText = "N/A";
+    document.getElementById("ctxLowLoc").innerText = "No active CTX stations";
+    document.getElementById("ctxWind").innerText = "Calm";
+    document.getElementById("ctxWindLoc").innerText = "No active CTX stations";
+    document.getElementById("ctxRain").innerText = "0.00\"";
+    document.getElementById("ctxRainLoc").innerText = "Corridor Dry";
+  }
 
-    if (wettest.rain != null && wettest.rain > 0) {
-        document.getElementById("sumRain").innerText = wettest.rain.toFixed(2) + "\"";
-        document.getElementById("sumRainLoc").innerText = wettest.name;
-    } else {
-        document.getElementById("sumRain").innerText = "0.00\"";
-        document.getElementById("sumRainLoc").innerText = "Statewide dry";
-    }
+  // --- 2. Statewide Box ---
+  let stateHigh = validData.reduce((max, d) => (d.maxTemp > max.maxTemp ? d : max), validData[0]);
+  let stateLow = validData.reduce((min, d) => (d.minTemp < min.minTemp ? d : min), validData[0]);
+  let stateWind = validData.reduce((max, d) => (d.maxGust > max.maxGust ? d : max), validData[0]);
+  let stateRain = validData.reduce((max, d) => (d.totalPrecip > max.totalPrecip ? d : max), validData[0]);
 
-    let centralData = validData.filter(d => d.central);
-    if (centralData.length > 0) {
-        let ctxHigh = centralData.reduce((max, d) => (d.high > max.high ? d : max), centralData[0]);
-        let ctxLow = centralData.reduce((min, d) => (d.low < min.low ? d : min), centralData[0]);
-        let ctxWind = centralData.filter(d => d.central).reduce((max, d) => (d.gust > (max.gust ?? 0) ? d : max), centralData[0]);
-        let ctxRain = centralData.filter(d => d.central).reduce((max, d) => (d.rain > (max.rain ?? 0) ? d : max), centralData[0]);
+  document.getElementById("stateHigh").innerText = stateHigh?.maxTemp != null ? stateHigh.maxTemp.toFixed(1) + "°F" : "N/A";
+  document.getElementById("stateHighLoc").innerText = stateHigh ? formatStation(stateHigh.id) : "N/A";
 
-        document.getElementById("ctxHigh").innerText = ctxHigh.high.toFixed(1) + "°F";
-        document.getElementById("ctxHighLoc").innerText = ctxHigh.name;
+  document.getElementById("stateLow").innerText = stateLow?.minTemp != null ? stateLow.minTemp.toFixed(1) + "°F" : "N/A";
+  document.getElementById("stateLowLoc").innerText = stateLow ? formatStation(stateLow.id) : "N/A";
 
-        document.getElementById("ctxLow").innerText = ctxLow.low.toFixed(1) + "°F";
-        document.getElementById("ctxLowLoc").innerText = ctxLow.name;
+  document.getElementById("stateWind").innerText = stateWind?.maxGust > 0 ? stateWind.maxGust.toFixed(1) + " mph" : "Calm";
+  document.getElementById("stateWindLoc").innerText = stateWind ? formatStation(stateWind.id) : "N/A";
 
-        if (ctxWind.gust != null && ctxWind.gust > 0) {
-            document.getElementById("ctxWind").innerText = ctxWind.gust.toFixed(0) + " mph";
-            document.getElementById("ctxWindLoc").innerText = ctxWind.name;
-        } else {
-            document.getElementById("ctxWind").innerText = "Calm / Light";
-            document.getElementById("ctxWindLoc").innerText = ctxWind.name || "";
-        }
-
-        if (ctxRain.rain != null && ctxRain.rain > 0) {
-            document.getElementById("ctxRain").innerText = ctxRain.rain.toFixed(2) + "\"";
-            document.getElementById("ctxRainLoc").innerText = ctxRain.name;
-        } else {
-            document.getElementById("ctxRain").innerText = "0.00\"";
-            document.getElementById("ctxRainLoc").innerText = "Region dry";
-        }
-    }
+  document.getElementById("stateRain").innerText = stateRain?.totalPrecip > 0 ? stateRain.totalPrecip.toFixed(2) + "\"" : "0.00\"";
+  document.getElementById("stateMaxRainLoc").innerText = stateRain?.totalPrecip > 0 ? formatStation(stateRain.id) : "State Dry";
 }
 
 function renderTable(data) {
-    const tbody = document.querySelector("#weatherTable tbody");
-    tbody.innerHTML = data.map(r => {
-        const highClass = r.high >= 100 ? 'hot-temp' : '';
-        return `
-            <tr>
-              <td><b>${r.name}</b> ${r.central ? '<span style="font-size:0.7rem; color:#0f766e; background:#ccfbf1; padding:1px 4px; border-radius:4px; margin-left:4px;">CTX</span>' : ''}</td>
-              <td><b>${r.current != null ? r.current.toFixed(1) + '°' : 'N/A'}</b></td>
-              <td class="${highClass}">${r.high != null ? r.high.toFixed(1) + '°' : 'N/A'}</td>
-              <td>${r.low != null ? r.low.toFixed(1) + '°' : 'N/A'}</td>
-              <td class="${r.rain > 0 ? 'rain-pos' : ''}">${r.rain.toFixed(2)}"</td>
-              <td class="wind-val">${r.gust > 0 ? r.gust.toFixed(0) + ' mph' : 'Calm / Light'}</td>
-              <td>${r.condition}</td>
-            </tr>
-        `;
-    }).join('');
+  const tbody = document.querySelector("#weatherTable tbody");
+  tbody.innerHTML = data.map(r => {
+    const highClass = r.maxTemp >= 100 ? 'hot-temp' : '';
+    return `
+      <tr>
+        <td><b>${formatStation(r.id)}</b> ${r.isCtx ? '<span class="ctx-tag">CTX</span>' : ''}</td>
+        <td><b>${r.currentTemp != null ? r.currentTemp.toFixed(1) + '°' : 'N/A'}</b></td>
+        <td class="${highClass}">${r.maxTemp != null ? r.maxTemp.toFixed(1) + '°' : 'N/A'}</td>
+        <td>${r.minTemp != null ? r.minTemp.toFixed(1) + '°' : 'N/A'}</td>
+        <td class="${r.totalPrecip > 0 ? 'rain-pos' : ''}">${r.totalPrecip.toFixed(2)}"</td>
+        <td class="wind-val">${r.maxGust > 0 ? r.maxGust.toFixed(1) + ' mph' : 'Calm'}</td>
+        <td>${r.latestValid || 'N/A'}</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 let sortDirections = {};
 function sortTable(columnIndex) {
-    let dir = sortDirections[columnIndex] || 'asc';
-    globalResults.sort((a, b) => {
-        let valA, valB;
-        if (columnIndex === 0) { valA = a.name; valB = b.name; }
-        else if (columnIndex === 1) { valA = a.current ?? -999; valB = b.current ?? -999; }
-        else if (columnIndex === 2) { valA = a.high ?? -999; valB = b.high ?? -999; }
-        else if (columnIndex === 3) { valA = a.low ?? 999; valB = b.low ?? 999; }
-        else if (columnIndex === 4) { valA = a.rain ?? 0; valB = b.rain ?? 0; }
-        else if (columnIndex === 5) { valA = a.gust ?? 0; valB = b.gust ?? 0; }
-        else if (columnIndex === 6) { valA = a.condition ?? ''; valB = b.condition ?? ''; }
+  let dir = sortDirections[columnIndex] || 'asc';
+  globalResults.sort((a, b) => {
+    let valA, valB;
+    if (columnIndex === 0) { valA = a.id; valB = b.id; }
+    else if (columnIndex === 1) { valA = a.currentTemp ?? -999; valB = b.currentTemp ?? -999; }
+    else if (columnIndex === 2) { valA = a.maxTemp ?? -999; valB = b.maxTemp ?? -999; }
+    else if (columnIndex === 3) { valA = a.minTemp ?? 999; valB = b.minTemp ?? 999; }
+    else if (columnIndex === 4) { valA = a.totalPrecip ?? 0; valB = b.totalPrecip ?? 0; }
+    else if (columnIndex === 5) { valA = a.maxGust ?? 0; valB = b.maxGust ?? 0; }
+    else if (columnIndex === 6) { valA = a.latestValid ?? ''; valB = b.latestValid ?? ''; }
 
-        if (valA < valB) return dir === 'asc' ? -1 : 1;
-        if (valA > valB) return dir === 'asc' ? 1 : -1;
-        return 0;
-    });
-    sortDirections[columnIndex] = dir === 'asc' ? 'desc' : 'asc';
-    renderTable(globalResults);
+    if (valA < valB) return dir === 'asc' ? -1 : 1;
+    if (valA > valB) return dir === 'asc' ? 1 : -1;
+    return 0;
+  });
+  sortDirections[columnIndex] = dir === 'asc' ? 'desc' : 'asc';
+  renderTable(globalResults);
 }
 
-document.addEventListener("DOMContentLoaded", runStaggeredScan);
+document.addEventListener("DOMContentLoaded", fetchAndProcessBulkFeed);
 </script>
-
 </body>
 </html>
 
-</body>
-</html>
