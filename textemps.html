@@ -453,9 +453,8 @@ function parseCSVText(rawText) {
     if (!line || line.startsWith("#")) continue;
 
     let cols = parseCSVLine(line);
-    let stid = cols[stationIdx];
-    if (!stid) continue;
-
+let stid = cols[stationIdx];
+ if (!stid || !Object.hasOwn(stationNames, stid)) continue;
     if (!stationMap[stid]) {
       stationMap[stid] = {
         id: stid,
@@ -608,3 +607,4 @@ document.addEventListener("DOMContentLoaded", fetchAndProcessBulkFeed);
 </script>
 </body>
 </html>
+
